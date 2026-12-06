@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HADIRKU — Kehadiran Guruku | MA Salafiyah Syafi'iyah</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Quicksand -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Quicksand"', 'sans-serif'],
+          },
+          colors: {
+            pinksoft: {
+              50: '#FFF5F8',
+              100: '#FCE7F0',
+              200: '#F8C8DC',
+              300: '#F4A6C1',
+              400: '#EB82A8',
+              500: '#D95F8C',
+            },
+            krem: {
+              50: '#FFFDF9',
+              100: '#FFF8F0',
+              200: '#F9EFE6',
+              300: '#EFE0D1',
+            },
+            birusoft: {
+              50: '#F2F9FE',
+              100: '#E1F1FC',
+              200: '#B8DCF2',
+              300: '#7FB8E0',
+              400: '#5399CC',
+              500: '#3B7EB0',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Pengaturan dasar & estetika Android mobile-first */
+    body {
+      background: linear-gradient(135deg, #FFF5F8 0%, #FFF8F0 50%, #F2F9FE 100%);
+      min-height: 100vh;
+      color: #4A3B47;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Bingkai layar Android pada tampilan desktop */
+    #app-frame {
+      max-width: 430px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #FFFDF9 0%, #FFF7FA 55%, #F5FAFE 100%);
+      position: relative;
+      box-shadow: 0 20px 60px rgba(217, 95, 140, 0.14), 0 4px 16px rgba(83, 153, 204, 0.08);
+    }
+
+    @media (min-width: 640px) {
+      body {
+        padding: 20px 0;
+      }
+      #app-frame {
+        min-height: calc(100vh - 40px);
+        border-radius: 36px;
+        border: 6px solid #FFFFFF;
+        overflow: hidden;
+      }
+    }
+
+    /* Animasi riak sidik jari */
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.7; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+    .fingerprint-pulse::before {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 9999px;
+      border: 2px solid #F4A6C1;
+      animation: pulseRing 2.2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+      pointer-events: none;
+    }
+    .fingerprint-pulse::after {
+      content: '';
+      position: absolute;
+      inset: -16px;
+      border-radius: 9999px;
+      border: 2px solid #B8DCF2;
+      animation: pulseRing 2.2s cubic-bezier(0.215, 0.61, 0.355, 1) 0.7s infinite;
+      pointer-events: none;
+    }
+
+    @keyframes scanLine {
+      0%, 100% { transform: translateY(-28px); opacity: 0.4; }
+      50% { transform: translateY(28px); opacity: 1; }
+    }
+    .scan-bar {
+      animation: scanLine 1.1s ease-in-out infinite;
+    }
+
+    /* Efek kartu glassmorphism lembut */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(248, 200, 220, 0.45);
+    }
+
+    /* Scrollbar halus */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #F8C8DC; border-radius: 9999px; }
+
+    /* Pengaturan Cetak Laporan Resmi */
+    #print-area { display: none; }
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        color: #111827 !important;
+      }
+      #app-frame, #toast-container, #modal-root {
+        display: none !important;
+      }
+      #print-area {
+        display: block !important;
+        width: 100% !important;
+        padding: 16px 24px !important;
+        background: #FFFFFF !important;
+        font-family: 'Plus Jakarta Sans', Arial, sans-serif !important;
+      }
+      table.rekap-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+      table.rekap-table th, table.rekap-table td {
+        border: 1px solid #374151;
+        padding: 6px 8px;
+        text-align: left;
+      }
+      table.rekap-table th {
+        background-color: #FCE7F0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-[390px] space-y-2 pointer-events-none"></div>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="fixed inset-0 z-[90] hidden items-center justify-center bg-[#4A3B47]/40 backdrop-blur-sm p-4"></div>
+
+  <!-- Area Cetak Khusus (Hanya Muncul Saat Print / Export PDF) -->
+  <div id="print-area"></div>
+
+  <!-- Bingkai Aplikasi Android Mobile-First -->
+  <div id="app-frame" class="flex flex-col justify-between">
+    <div id="app" class="flex-1 flex flex-col min-h-full"></div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * KONSTANTA & KONFIGURASI SISTEM HADIRKU - MA SALAFIYAH SYAFI'IYAH
+     *************************************************************************/
+    const STORAGE_KEYS = {
+      USERS: 'hadirku_users_v2',
+      ATTENDANCE: 'hadirku_attendance_v2',
+      SESSION: 'hadirku_session_v2',
+      LOCK_PREFIX: 'hadirku_lock_',
+      LOGOS: 'hadirku_logos_v3'
+    };
+
+    // Logo permanen yang tertanam di file HTML (otomatis terisi saat menggunakan fitur "Unduh HTML + Logo Tertanam")
+    const EMBEDDED_LOGOS = /*EMBEDDED_LOGOS_START*/{
+      kemenag: '',
+      ma: ''
+    }/*EMBEDDED_LOGOS_END*/;
+
+    // Nama file logo lokal yang berada satu folder dengan file HTML ini
+    const LOCAL_LOGO_PATHS = {
+      kemenag: 'logi kemenag.png',
+      ma: 'LOGO MA_2.jpg'
+    };
+
+    const detectedLocalLogos = {
+      kemenag: false,
+      ma: false
+    };
+
+    const MAPS_URL = 'https://maps.app.goo.gl/1LLBHdYKfHPFoh9c8';
+    const LATE_HOUR = 7;
+    const LATE_MINUTE = 15; // Terlambat jika absen masuk > 07:15
+    const DEVICE_LOCK_MINUTES = 10; // Jeda kunci perangkat untuk akun berbeda (menit)
+
+    // Tahun & Bulan default (2026 - 2028)
+    const nowInit = new Date();
+    const DEFAULT_YEAR = (nowInit.getFullYear() >= 2026 && nowInit.getFullYear() <= 2028) ? nowInit.getFullYear() : 2026;
+    const DEFAULT_MONTH = nowInit.getMonth();
+
+    const MONTH_NAMES = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+    // State Aplikasi
+    let state = {
+      currentUser: null,
+      activeTab: 'absen',
+      adminSearch: '',
+      demoLocationInArea: true,
+      gpsStatusText: 'Mode Simulasi: Di dalam area MA Salafiyah Syafi\'iyah',
+      isScanning: false,
+      rekapFilter: {
+        category: 'Semua',
+        userId: '',
+        year: DEFAULT_YEAR,
+        month: DEFAULT_MONTH
+      },
+      riwayatFilter: {
+        year: DEFAULT_YEAR,
+        month: DEFAULT_MONTH
+      },
+      clockInterval: null,
+      lockInterval: null
+    };
+
+    /*************************************************************************
+     * LOGO RESMI KEMENAG & MA SALAFIYAH SYAFI'IYAH (SVG + LOKAL + KUSTOM)
+     *************************************************************************/
+    function getExactKemenagSVG(sizeClass = 'w-12 h-12') {
+      return `
+        <svg viewBox="0 0 220 220" class="${sizeClass} shrink-0 drop-shadow-sm" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Kementerian Agama RI">
+          <!-- Pentagon Hijau Tua Kementerian Agama dengan border emas & hitam -->
+          <polygon points="110,12 204,80 168,194 52,194 16,80" fill="#15803D" stroke="#FACC15" stroke-width="5" stroke-linejoin="round"/>
+          <polygon points="110,20 196,83 163,187 57,187 24,83" fill="#166534" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+
+          <!-- Bintang Bersudut Lima Emas di Puncak -->
+          <polygon points="110,30 115,44 130,44 118,53 122,67 110,58 98,67 102,53 90,44 105,44" fill="#FACC15" stroke="#111827" stroke-width="1.4" stroke-linejoin="round"/>
+
+          <!-- Tangkai Kapas (Kiri) -->
+          <g>
+            <path d="M 105,152 C 62,146 42,115 48,74" fill="none" stroke="#FACC15" stroke-width="2.6" stroke-linecap="round"/>
+            <g fill="#FFFFFF" stroke="#111827" stroke-width="1.2">
+              <circle cx="54" cy="80" r="6"/><circle cx="48" cy="96" r="6"/><circle cx="51" cy="112" r="6"/>
+              <circle cx="60" cy="126" r="6"/><circle cx="72" cy="138" r="6"/><circle cx="87" cy="146" r="6"/>
+            </g>
+            <g fill="#22C55E" stroke="#111827" stroke-width="1">
+              <path d="M 46,78 Q 38,83 45,87"/><path d="M 40,95 Q 33,101 41,104"/><path d="M 43,113 Q 37,120 46,121"/>
+              <path d="M 52,129 Q 48,136 57,136"/><path d="M 65,142 Q 63,149 71,147"/><path d="M 81,150 Q 81,156 88,153"/>
+            </g>
+          </g>
+
+          <!-- Tangkai Padi (Kanan) -->
+          <g>
+            <path d="M 115,152 C 158,146 178,115 172,74" fill="none" stroke="#FACC15" stroke-width="2.6" stroke-linecap="round"/>
+            <g fill="#FACC15" stroke="#111827" stroke-width="1">
+              <ellipse cx="168" cy="76" rx="3.8" ry="6.5" transform="rotate(20 168 76)"/>
+              <ellipse cx="172" cy="88" rx="3.8" ry="6.5" transform="rotate(15 172 88)"/>
+              <ellipse cx="171" cy="100" rx="3.8" ry="6.5" transform="rotate(10 171 100)"/>
+              <ellipse cx="167" cy="112" rx="3.8" ry="6.5" transform="rotate(5 167 112)"/>
+              <ellipse cx="160" cy="123" rx="3.8" ry="6.5" transform="rotate(-10 160 123)"/>
+              <ellipse cx="151" cy="133" rx="3.8" ry="6.5" transform="rotate(-25 151 133)"/>
+              <ellipse cx="140" cy="141" rx="3.8" ry="6.5" transform="rotate(-40 140 141)"/>
+              <ellipse cx="128" cy="147" rx="3.8" ry="6.5" transform="rotate(-55 128 147)"/>
+              <ellipse cx="162" cy="84" rx="3.4" ry="5.8" transform="rotate(-20 162 84)"/>
+              <ellipse cx="163" cy="96" rx="3.4" ry="5.8" transform="rotate(-25 163 96)"/>
+              <ellipse cx="160" cy="108" rx="3.4" ry="5.8" transform="rotate(-30 160 108)"/>
+              <ellipse cx="154" cy="119" rx="3.4" ry="5.8" transform="rotate(-40 154 119)"/>
+              <ellipse cx="145" cy="129" rx="3.4" ry="5.8" transform="rotate(-55 145 129)"/>
+            </g>
+          </g>
+
+          <!-- Kitab Suci Terbuka & Rekal -->
+          <g>
+            <!-- Alas Rekal -->
+            <path d="M 86,144 L 110,129 L 134,144 L 128,147 L 110,136 L 92,147 Z" fill="#FACC15" stroke="#111827" stroke-width="1.3" stroke-linejoin="round"/>
+            <!-- Sampul Kitab -->
+            <path d="M 79,98 L 110,104 L 141,98 L 145,127 L 110,134 L 75,127 Z" fill="#FACC15" stroke="#111827" stroke-width="1.5" stroke-linejoin="round"/>
+            <!-- Halaman Putih -->
+            <path d="M 83,95 L 110,101 L 137,95 L 140,122 L 110,128 L 80,122 Z" fill="#FFFFFF" stroke="#111827" stroke-width="1.3" stroke-linejoin="round"/>
+            <line x1="110" y1="101" x2="110" y2="128" stroke="#111827" stroke-width="1.4"/>
+            <!-- Garis Teks Halaman Kiri & Kanan -->
+            <path d="M 90,104 L 104,107 M 89,108 L 104,111 M 88,112 L 104,115 M 87,116 L 104,119" stroke="#166534" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M 130,104 L 116,107 M 131,108 L 116,111 M 132,112 L 116,115 M 133,116 L 116,119" stroke="#166534" stroke-width="1.4" stroke-linecap="round"/>
+          </g>
+
+          <!-- Pita "IKHLAS BERAMAL" -->
+          <g>
+            <path d="M 54,158 Q 110,172 166,158 L 160,175 Q 110,188 60,175 Z" fill="#FACC15" stroke="#111827" stroke-width="1.5" stroke-linejoin="round"/>
+            <text x="110" y="172" text-anchor="middle" font-size="11.5" font-weight="800" fill="#111827" font-family="Plus Jakarta Sans, Arial, sans-serif" letter-spacing="0.4">IKHLAS BERAMAL</text>
+          </g>
+        </svg>
+      `;
+    }
+
+    function getExactMASVG(sizeClass = 'w-12 h-12') {
+      return `
+        <svg viewBox="0 0 220 220" class="${sizeClass} shrink-0 drop-shadow-sm" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo MA Salafiyah Syafi'iyah">
+          <!-- Lingkaran Perisai Madrasah -->
+          <circle cx="110" cy="110" r="98" fill="#0F766E" stroke="#FACC15" stroke-width="6"/>
+          <circle cx="110" cy="110" r="88" fill="#115E59" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="4 3"/>
+          <circle cx="110" cy="110" r="64" fill="#134E4A" stroke="#FACC15" stroke-width="2"/>
+
+          <!-- 9 Bintang Kecil Melingkar di Atas -->
+          <g fill="#FACC15">
+            <circle cx="110" cy="34" r="4"/>
+            <circle cx="88" cy="38" r="3"/><circle cx="132" cy="38" r="3"/>
+            <circle cx="68" cy="48" r="2.8"/><circle cx="152" cy="48" r="2.8"/>
+            <circle cx="52" cy="64" r="2.5"/><circle cx="168" cy="64" r="2.5"/>
+          </g>
+
+          <!-- Kubah & Kitab di Tengah -->
+          <path d="M 78,108 C 78,80 110,64 110,64 C 110,64 142,80 142,108 Z" fill="#FACC15" opacity="0.95"/>
+          <path d="M 84,108 C 84,86 110,73 110,73 C 110,73 136,86 136,108 Z" fill="#0F766E"/>
+          <!-- Bulan Sabit & Bintang di Kubah -->
+          <path d="M 114,84 A 10,10 0 1,0 114,100 A 8,8 0 1,1 114,84 Z" fill="#FACC15"/>
+          <circle cx="117" cy="92" r="2.4" fill="#FACC15"/>
+
+          <!-- Kitab Terbuka -->
+          <path d="M 74,114 Q 92,108 110,116 Q 128,108 146,114 L 143,136 Q 126,130 110,138 Q 94,130 77,136 Z" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5"/>
+          <line x1="110" y1="116" x2="110" y2="138" stroke="#0F766E" stroke-width="1.5"/>
+
+          <!-- Teks Melingkar / Pita -->
+          <rect x="44" y="148" width="132" height="22" rx="11" fill="#FACC15" stroke="#115E59" stroke-width="1.5"/>
+          <text x="110" y="163" text-anchor="middle" font-size="11" font-weight="800" fill="#0F172A" font-family="Plus Jakarta Sans, Arial, sans-serif">MA SALAFIYAH</text>
+          <text x="110" y="185" text-anchor="middle" font-size="10" font-weight="700" fill="#FEF08A" font-family="Plus Jakarta Sans, Arial, sans-serif" letter-spacing="0.8">SYAFI'IYAH</text>
+        </svg>
+      `;
+    }
+
+    function getStoredLogos() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.LOGOS);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return {
+          kemenag: parsed.kemenag || EMBEDDED_LOGOS.kemenag || '',
+          ma: parsed.ma || EMBEDDED_LOGOS.ma || ''
+        };
+      } catch {
+        return { kemenag: EMBEDDED_LOGOS.kemenag || '', ma: EMBEDDED_LOGOS.ma || '' };
+      }
+    }
+
+    function saveStoredLogos(logos) {
+      localStorage.setItem(STORAGE_KEYS.LOGOS, JSON.stringify(logos));
+    }
+
+    function detectLocalLogos() {
+      ['kemenag', 'ma'].forEach(type => {
+        const img = new Image();
+        img.onload = () => {
+          detectedLocalLogos[type] = true;
+          renderApp();
+        };
+        img.onerror = () => {
+          detectedLocalLogos[type] = false;
+        };
+        img.src = LOCAL_LOGO_PATHS[type];
+      });
+    }
+
+    function renderLogo(type, sizeClass = 'w-12 h-12') {
+      const stored = getStoredLogos();
+      const src = stored[type] || (detectedLocalLogos[type] ? LOCAL_LOGO_PATHS[type] : '');
+      if (src) {
+        const alt = type === 'kemenag' ? 'Logo Kemenag' : 'Logo MA Salafiyah Syafi\'iyah';
+        return `<img src="${src}" alt="${alt}" class="${sizeClass} object-contain shrink-0 drop-shadow-sm rounded-lg" />`;
+      }
+      return type === 'kemenag' ? getExactKemenagSVG(sizeClass) : getExactMASVG(sizeClass);
+    }
+
+    /*************************************************************************
+     * PENYIMPANAN DATA (LOCALSTORAGE) & DATA AWAL (SEED)
+     *************************************************************************/
+    function seedInitialData() {
+      if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
+        const initialUsers = [
+          {
+            id: 'usr_admin',
+            username: 'admin',
+            pin: '123456',
+            name: 'H. Abdul Karim, M.Pd.I',
+            nip: '197804122005011002',
+            role: 'Admin',
+            category: 'Staf',
+            jabatan: 'Kepala / Operator Madrasah'
+          },
+          {
+            id: 'usr_guru1',
+            username: 'guru1',
+            pin: '123456',
+            name: 'Ust. Ahmad Fauzi, S.Pd.I',
+            nip: '198605152014021004',
+            role: 'Guru',
+            category: 'Guru',
+            jabatan: 'Guru Fiqih & Ushul Fiqih'
+          },
+          {
+            id: 'usr_guru2',
+            username: 'guru2',
+            pin: '123456',
+            name: 'Ustzh. Siti Rahmawati, M.Pd',
+            nip: '199008212018012007',
+            role: 'Guru',
+            category: 'Guru',
+            jabatan: 'Guru Bahasa Arab'
+          },
+          {
+            id: 'usr_guru3',
+            username: 'guru3',
+            pin: '123456',
+            name: 'Ust. Muhammad Hasan, S.Ag',
+            nip: '198411032011011009',
+            role: 'Guru',
+            category: 'Guru',
+            jabatan: 'Guru Al-Qur\'an Hadits'
+          },
+          {
+            id: 'usr_staf1',
+            username: 'staf1',
+            pin: '123456',
+            name: 'Nurul Hidayah, S.E',
+            nip: '199402172020122011',
+            role: 'Staf',
+            category: 'Staf',
+            jabatan: 'Staf Tata Usaha'
+          }
+        ];
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(initialUsers));
+      }
+
+      if (!localStorage.getItem(STORAGE_KEYS.ATTENDANCE)) {
+        const today = new Date();
+        const y = DEFAULT_YEAR;
+        const m = DEFAULT_MONTH;
+        const sampleRecords = [];
+        const pad = n => String(n).padStart(2, '0');
+        const makeDate = day => `${y}-${pad(m + 1)}-${pad(day)}`;  const maxSeedDay = Math.min(Math.max(today.getDate() - 1, 3), 5); for (let d = 1; d <= maxSeedDay; d++) { const dt = new Date(y, m, d); if (dt.getDay() === 0) continue; // Lewati Minggu const dateStr = makeDate(d); sampleRecords.push( { id: `att_g1_${dateStr}`,
+              userId: 'usr_guru1',
+              date: dateStr,
+              checkIn: d === 2 ? '07:22' : '06:54',
+              checkOut: '13:45',
+              status: d === 2 ? 'Terlambat' : 'Hadir',
+              note: d === 2 ? 'Antar anak sekolah dahulu' : '',
+              location: 'Area MA Salafiyah Syafi\'iyah'
+            },
+            {
+              id: `att_g2_${dateStr}`, userId: 'usr_guru2', date: dateStr, checkIn: '06:48', checkOut: '14:02', status: 'Hadir', note: '', location: 'Area MA Salafiyah Syafi\'iyah' }, { id: `att_g3_${dateStr}`,
+              userId: 'usr_guru3',
+              date: dateStr,
+              checkIn: d === 3 ? '-' : '07:03',
+              checkOut: d === 3 ? '-' : '13:30',
+              status: d === 3 ? 'Izin' : 'Hadir',
+              note: d === 3 ? 'Mengikuti MGMP Kemenag Kabupaten' : '',
+              location: d === 3 ? 'Pengajuan Izin' : 'Area MA Salafiyah Syafi\'iyah'
+            },
+            {
+              id: `att_s1_${dateStr}`, userId: 'usr_staf1', date: dateStr, checkIn: '06:58', checkOut: '14:30', status: 'Hadir', note: '', location: 'Area MA Salafiyah Syafi\'iyah' } ); } localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify(sampleRecords)); } }  function getUsers() { try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS)) \vert{}\vert{} []; } catch { return []; } } function saveUsers(users) { localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users)); } function getAttendance() { try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.ATTENDANCE)) \vert{}\vert{} []; } catch { return []; } } function saveAttendance(records) { localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify(records)); }  /************************************************************************* * UTILITAS WAKTU, KEAMANAN PERANGKAT, TOAST & MODAL *************************************************************************/ function escapeHtml(str = '') { return String(str) .replace(/&/g, '&amp;') .replace(/</g, '&lt;') .replace(/>/g, '&gt;') .replace(/"/g, '&quot;') .replace(/'/g, '&#39;'); }  function getTodayISO() { const now = new Date(); const y = now.getFullYear(); const m = String(now.getMonth() + 1).padStart(2, '0'); const d = String(now.getDate()).padStart(2, '0'); return `${y}-${m}-${d}`;
+    }
+
+    function getCurrentHHMM() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function formatIndonesianDate(dateObj = new Date()) {
+      return `${DAY_NAMES[dateObj.getDay()]},${dateObj.getDate()} ${MONTH_NAMES[dateObj.getMonth()]}${dateObj.getFullYear()}`;
+    }
+
+    function formatISODateReadable(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `${DAY_NAMES[dt.getDay()]},${d} ${MONTH_NAMES[m - 1]}${y}`;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+        error: 'bg-rose-50 border-rose-200 text-rose-800',
+        warning: 'bg-amber-50 border-amber-200 text-amber-800',
+        info: 'bg-birusoft-50 border-birusoft-200 text-birusoft-500'
+      };
+      const icons = {
+        success: '✅',
+        error: '⚠️',
+        warning: '🔔',
+        info: 'ℹ️'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-lg text-xs font-semibold transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span class="text-sm">${icons[type] || icons.info}</span><span class="leading-snug">${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function openModal(html) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="w-full max-w-[390px] bg-white rounded-3xl shadow-2xl border border-pinksoft-200/70 overflow-hidden animate-[fadeIn_0.15s_ease-out]">
+          ${html}
+        </div>
+      `;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+      root.innerHTML = '';
+    }
+
+    // Kunci perangkat anti titip absen
+    function getDeviceLock() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.LOCK_PREFIX + 'active');
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (Date.now() > data.lockedUntil) {
+          localStorage.removeItem(STORAGE_KEYS.LOCK_PREFIX + 'active');
+          return null;
+        }
+        return data;
+      } catch {
+        return null;
+      }
+    }
+
+    function setDeviceLock(user) {
+      if (user.role === 'Admin') return; // Admin bebas uji / kelola
+      const payload = {
+        userId: user.id,
+        userName: user.name,
+        lockedUntil: Date.now() + DEVICE_LOCK_MINUTES * 60 * 1000
+      };
+      localStorage.setItem(STORAGE_KEYS.LOCK_PREFIX + 'active', JSON.stringify(payload));
+    }
+
+    function resetDeviceLock() {
+      localStorage.removeItem(STORAGE_KEYS.LOCK_PREFIX + 'active');
+      showToast('Kunci perangkat berhasil direset.', 'success');
+      renderApp();
+    }
+
+    /*************************************************************************
+     * AUTENTIKASI & SESI
+     *************************************************************************/
+    function restoreSession() {
+      const savedId = localStorage.getItem(STORAGE_KEYS.SESSION);
+      if (!savedId) return;
+      const found = getUsers().find(u => u.id === savedId);
+      if (found) {
+        state.currentUser = found;
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('login-username').value.trim().toLowerCase();
+      const pin = document.getElementById('login-pin').value.trim();
+
+      const users = getUsers();
+      const user = users.find(u =>
+        (u.username.toLowerCase() === username || (u.nip && u.nip === username)) && u.pin === pin
+      );
+
+      if (!user) {
+        showToast('Username/NIP atau PIN tidak cocok.', 'error');
+        return;
+      }
+
+      // Cek kunci perangkat jika bukan admin dan bukan akun yang sama
+      const lock = getDeviceLock();
+      if (lock && lock.userId !== user.id && user.role !== 'Admin') {
+        const minsLeft = Math.ceil((lock.lockedUntil - Date.now()) / 60000);
+        showToast(`Perangkat baru dipakai presensi oleh ${lock.userName}. Tunggu ${minsLeft} menit lagi.`, 'warning');
+        return;
+      }
+
+      state.currentUser = user;
+      state.activeTab = 'absen';
+      localStorage.setItem(STORAGE_KEYS.SESSION, user.id);
+      showToast(`Assalamu'alaikum, ${user.name}!`, 'success');
+      renderApp();
+    }
+
+    function quickFillLogin(username) {
+      const uEl = document.getElementById('login-username');
+      const pEl = document.getElementById('login-pin');
+      if (uEl && pEl) {
+        uEl.value = username;
+        pEl.value = '123456';
+      }
+    }
+
+    function handleLogout() {
+      state.currentUser = null;
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+      showToast('Anda telah keluar dari HADIRKU.', 'info');
+      renderApp();
+    }
+
+    /*************************************************************************
+     * FITUR PRESENSI, GPS & IZIN/SAKIT
+     *************************************************************************/
+    function toggleDemoLocation() {
+      state.demoLocationInArea = !state.demoLocationInArea;
+      state.gpsStatusText = state.demoLocationInArea
+        ? 'Mode Simulasi: Di dalam area MA Salafiyah Syafi\'iyah'
+        : 'Mode Simulasi: Di luar radius madrasah (> 150m)';
+      showToast(state.gpsStatusText, state.demoLocationInArea ? 'success' : 'warning');
+      renderApp();
+    }
+
+    function checkRealGPS() {
+      if (!navigator.geolocation) {
+        showToast('Browser tidak mendukung GPS. Gunakan mode simulasi.', 'warning');
+        return;
+      }
+      state.gpsStatusText = 'Mendeteksi koordinat GPS...';
+      renderApp();
+
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const lat = pos.coords.latitude.toFixed(5);
+          const lng = pos.coords.longitude.toFixed(5);
+          const acc = Math.round(pos.coords.accuracy);
+          state.demoLocationInArea = true;
+          state.gpsStatusText = `GPS Aktif (${lat}, ${lng} · ±${acc}m)`;
+          showToast('Lokasi GPS berhasil diverifikasi.', 'success');
+          renderApp();
+        },
+        () => {
+          state.gpsStatusText = 'Izin GPS ditolak. Menggunakan status simulasi.';
+          showToast('Gagal mengakses GPS perangkat. Pastikan izin lokasi aktif.', 'warning');
+          renderApp();
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    function getTodayRecord(userId) {
+      const today = getTodayISO();
+      return getAttendance().find(r => r.userId === userId && r.date === today) || null;
+    }
+
+    function triggerFingerprintScan() {
+      if (state.isScanning || !state.currentUser) return;
+
+      if (!state.demoLocationInArea) {
+        showToast('Anda berada di luar area MA Salafiyah Syafi\'iyah. Aktifkan lokasi atau ajukan Izin/Tugas Luar.', 'error');
+        return;
+      }
+
+      const existing = getTodayRecord(state.currentUser.id);
+      if (existing && (existing.status === 'Izin' || existing.status === 'Sakit')) {
+        showToast(`Status hari ini sudah tercatat: ${existing.status}.`, 'info'); return; } if (existing && existing.checkIn && existing.checkOut && existing.checkOut !== '-') { showToast('Presensi masuk & pulang hari ini sudah lengkap.', 'success'); return; }  state.isScanning = true; renderApp();  setTimeout(() => { const records = getAttendance(); const today = getTodayISO(); const timeStr = getCurrentHHMM(); const now = new Date(); const idx = records.findIndex(r => r.userId === state.currentUser.id && r.date === today);  if (idx === -1) { // Absen Masuk const isLate = now.getHours() > LATE_HOUR \vert{}\vert{} (now.getHours() === LATE_HOUR && now.getMinutes() > LATE_MINUTE); const status = isLate ? 'Terlambat' : 'Hadir'; records.push({ id: `att_${Date.now()}`,
+            userId: state.currentUser.id,
+            date: today,
+            checkIn: timeStr,
+            checkOut: '-',
+            status,
+            note: '',
+            location: state.gpsStatusText
+          });
+          saveAttendance(records);
+          setDeviceLock(state.currentUser);
+          showToast(`Presensi Masuk berhasil pukul ${timeStr} (${status}).`, isLate ? 'warning' : 'success');
+        } else {
+          // Absen Pulang
+          records[idx].checkOut = timeStr;
+          saveAttendance(records);
+          showToast(`Presensi Pulang berhasil pukul ${timeStr}. Hati-hati di jalan!`, 'success');
+        }
+
+        state.isScanning = false;
+        renderApp();
+      }, 950);
+    }
+
+    function openPermissionModal() {
+      const existing = getTodayRecord(state.currentUser.id);
+      if (existing && existing.checkIn && existing.checkIn !== '-') {
+        showToast('Anda sudah melakukan absen masuk hari ini.', 'info');
+        return;
+      }
+
+      openModal(`
+        <div class="p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-base text-[#4A3B47]">Ajukan Ketidakhadiran</h3>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-pinksoft-50 text-pinksoft-500 font-bold">✕</button>
+          </div>
+          <form onsubmit="submitPermission(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Pengajuan</label>
+              <select id="perm-status" class="w-full rounded-xl border border-pinksoft-200 bg-krem-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pinksoft-300">
+                <option value="Izin">Izin (Keperluan / Tugas Luar)</option>
+                <option value="Sakit">Sakit</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan / Alasan</label>
+              <textarea id="perm-note" rows="3" required placeholder="Contoh: Mengikuti rapat Kemenag / Sakit demam..." class="w-full rounded-xl border border-pinksoft-200 bg-krem-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pinksoft-300"></textarea>
+            </div>
+            <div class="flex gap-2 pt-1">
+              <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">Batal</button>
+              <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-pinksoft-400 to-birusoft-400 text-white text-xs font-bold shadow-md">Kirim Pengajuan</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function submitPermission(e) {
+      e.preventDefault();
+      const status = document.getElementById('perm-status').value;
+      const note = document.getElementById('perm-note').value.trim();
+      const records = getAttendance();
+      const today = getTodayISO();
+      const idx = records.findIndex(r => r.userId === state.currentUser.id && r.date === today);
+
+      const newRec = {
+        id: idx >= 0 ? records[idx].id : `att_${Date.now()}`,
+        userId: state.currentUser.id,
+        date: today,
+        checkIn: '-',
+        checkOut: '-',
+        status,
+        note,
+        location: `Pengajuan ${status}` };  if (idx >= 0) records[idx] = newRec; else records.push(newRec);  saveAttendance(records); closeModal(); showToast(`Pengajuan ${status} berhasil dicatat.`, 'success');
+      renderApp();
+    }
+
+    /*************************************************************************
+     * MANAJEMEN PENGGUNA (ADMIN)
+     *************************************************************************/
+    function openUserModal(editId = null) {
+      const users = getUsers();
+      const user = editId ? users.find(u => u.id === editId) : null;
+
+      openModal(`
+        <div class="p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-base text-[#4A3B47]">${user ? 'Ubah Data Guru/Staf' :
